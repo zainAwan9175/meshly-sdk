@@ -109,7 +109,7 @@ A WebSocket with binary messages: one type byte, then the payload. The same fram
 |---|---|---|
 | 0 | both | UTF-8 bytes typed or printed |
 | 1 | browser to machine | JSON `{"cols": N, "rows": N}` |
-| 3 | machine to browser | JSON `{"code": N}`; the shell ended |
+| 3 | machine to browser | JSON `{"code": N}`; the shell ended. Code -1 with a `reason` when something else ended it: the platform restarting, or a sandbox's end |
 
 ## Agent sandboxes
 
@@ -142,6 +142,7 @@ try {
 - `exec` runs a string with `bash -c`, or an array as a program and its arguments, with `cwd`, `env`, `stdin`, `timeoutSeconds` and `user`. It is never tried again on its own, since the command may already have run.
 - `files.write`, `read`, `readText` and `list`; a relative path is under `/work`.
 - `setTimeout(seconds)`, `setInternet(allow)`, `refresh()`, `kill()`; `sandboxes.get(id)`, `list()`, `templates()`.
+- `terminal({ cols, rows })` answers `{ url, expiresAt }`: a `wss://` address of a root shell in the sandbox, which works once, within a minute ([decision 0053](https://github.com/devweekends/meshly-control-plane/blob/main/docs/decisions/0053-sandbox-terminal.md)). Its messages are [the terminal's](#the-terminal). It needs no key, so a browser can open it (xterm.js, as the dashboard does): hand it only to someone who may use the sandbox. Closing it ends the shell, not the sandbox.
 - Every failure is a `SandboxError` with the HTTP `status` (0 when there was no answer), a `code` such as `no_capacity`, `no_credits` or `gone`, and the `field` at fault.
 - On a community machine a sandbox holds credits for its whole `timeoutSeconds` when it starts, on top of the time left on the account's other sandboxes ([decision 0052](https://github.com/devweekends/meshly-control-plane/blob/main/docs/decisions/0052-real-billing.md)). When they aren't there, `create` (and `setTimeout`) fails with 402 `no_credits`, and the error carries the account's `balance`, the credits it `needed` and `addCreditsUrl`, the dashboard page that adds them. A shorter time limit may start where a long one can't.
 

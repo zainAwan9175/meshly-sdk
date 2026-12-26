@@ -124,6 +124,16 @@ class FileEntry:
 
 
 @dataclass(frozen=True)
+class SandboxTerminal:
+    """An address for a terminal into a sandbox (Sandbox.terminal)."""
+
+    #: The wss:// address of its WebSocket, with a ticket that works once.
+    url: str
+    #: When the ticket stops working: a minute after it was made.
+    expires_at: str
+
+
+@dataclass(frozen=True)
 class Template:
     """A built-in template, with the size its sandboxes get unless they ask for another."""
 
@@ -636,6 +646,23 @@ class Sandbox:
         )
         self.data = _read_json(res)
         return self.data
+
+    def terminal(self, *, cols: Optional[int] = None, rows: Optional[int] = None) -> SandboxTerminal:
+        """A single-use address for a terminal into it while it runs: a root
+        login shell, so a person can watch what your code does there, or help.
+        Open it as a WebSocket within a minute. It needs no key, so a browser
+        can open it: hand it only to someone who may type in the sandbox.
+        Every message is binary, one type byte and then the payload: 0 data
+        (typed, or printed), 1 a resize as JSON {"cols", "rows"}, 3 the
+        shell's end as JSON {"code", "reason"}. Ending the terminal ends the
+        shell, not the sandbox (decision 0053)."""
+        body: Dict[str, Any] = {}
+        if cols is not None:
+            body["cols"] = int(cols)
+        if rows is not None:
+            body["rows"] = int(rows)
+        r = _read_json(self._api._call("POST", f"/sandboxes/{_q(self.id)}/terminals", body=body, retry="always"))
+        return SandboxTerminal(url=str(r.get("url", "")), expires_at=str(r.get("expires_at", "")))
 
     def kill(self) -> None:
         """Ends it at once; its files are gone. Ending an ended sandbox is fine."""

@@ -48,6 +48,7 @@ class AsyncSandboxesTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await sb.set_timeout(900))["timeout_seconds"], 900)
             await sb.set_internet(["pypi.org"])
             self.assertEqual(sb.internet, ["pypi.org"])
+            self.assertTrue((await sb.terminal(cols=100, rows=30)).url.startswith("ws://fake/sandbox/v1/terminal?ticket="))
         self.assertEqual(self.fake.boxes[sb.id]["data"]["state"], "ended")
 
     async def test_await_starts_one_and_several_start_at_once(self) -> None:

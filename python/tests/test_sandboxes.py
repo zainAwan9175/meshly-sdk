@@ -185,6 +185,23 @@ class SandboxesTest(unittest.TestCase):
             self.api.create(internet={"allow": ["bad name"]})
         self.assertEqual(cm.exception.field, "internet")
 
+    def test_gives_a_terminals_address_while_it_runs(self) -> None:
+        sb = self.api.create(wait=False)
+        with self.assertRaises(SandboxError) as cm:
+            sb.terminal()
+        self.assertEqual((cm.exception.status, cm.exception.code), (409, "not_ready"))
+        sb.wait_until_running(interval=0.01)
+        t = sb.terminal(cols=120, rows=40)
+        self.assertRegex(t.url, r"^ws://fake/sandbox/v1/terminal\?ticket=t\d+$")
+        self.assertTrue(t.expires_at)
+        self.assertEqual(self.fake.terminals[-1], {"cols": 120, "rows": 40})
+        sb.terminal()
+        self.assertEqual(self.fake.terminals[-1], {})  # no size: the server's own
+        sb.kill()
+        with self.assertRaises(SandboxError) as cm:
+            sb.terminal()
+        self.assertEqual(cm.exception.code, "gone")
+
     def test_ends_it_and_then_it_is_gone(self) -> None:
         sb = self.api.create()
         sb.kill()

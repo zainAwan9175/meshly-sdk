@@ -20,7 +20,17 @@ import threading
 from concurrent.futures import Executor
 from typing import Any, Callable, Dict, Generator, Iterable, List, Mapping, Optional, Sequence, Union
 
-from ._sandboxes import DEFAULT_TIMEOUT, ExecResult, FileEntry, Sandbox, SandboxError, Sandboxes, SandboxFiles, Template
+from ._sandboxes import (
+    DEFAULT_TIMEOUT,
+    ExecResult,
+    FileEntry,
+    Sandbox,
+    SandboxError,
+    Sandboxes,
+    SandboxFiles,
+    SandboxTerminal,
+    Template,
+)
 
 
 def _on_loop(loop: asyncio.AbstractEventLoop, fn: Optional[Callable[..., Any]]) -> Optional[Callable[..., None]]:
@@ -313,6 +323,10 @@ class AsyncSandbox:
 
     async def set_internet(self, allow: Iterable[str]) -> Dict[str, Any]:
         return await self._api._run(self.sync.set_internet, list(allow))
+
+    async def terminal(self, *, cols: Optional[int] = None, rows: Optional[int] = None) -> SandboxTerminal:
+        """A single-use address for a terminal into it, as Sandbox.terminal gives."""
+        return await self._api._run(self.sync.terminal, cols=cols, rows=rows)
 
     async def kill(self) -> None:
         await self._api._run(self.sync.kill)

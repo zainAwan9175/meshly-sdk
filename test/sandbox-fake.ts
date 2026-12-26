@@ -13,6 +13,8 @@ export interface Fake {
   boxes: Map<string, { data: SandboxData; polls: number; files: Files }>;
   creates: { body: Record<string, unknown>; idem: string | undefined }[];
   execs: Record<string, unknown>[];
+  /** The bodies terminal addresses were asked for with. */
+  terminals: Record<string, unknown>[];
   /** Answers the next calls to a path with this status, and body (by default a 503's). */
   failNext: { path: RegExp; status: number; times: number; body?: Record<string, unknown> }[];
   /** Plays a command's part, as a program in the sandbox would: its answer, or undefined for the usual one. */
@@ -34,7 +36,7 @@ function json(res: ServerResponse, status: number, v: unknown) {
 }
 
 export async function startFake(): Promise<Fake> {
-  const fake: Fake = { url: "", boxes: new Map(), creates: [], execs: [], failNext: [], close: async () => {} };
+  const fake: Fake = { url: "", boxes: new Map(), creates: [], execs: [], terminals: [], failNext: [], close: async () => {} };
   const byIdem = new Map<string, string>();
   let n = 0;
   const server = createServer(async (req, res) => {
@@ -110,6 +112,12 @@ export async function startFake(): Promise<Fake> {
       if (b.allow.length) box.data.internet = { allow: b.allow as string[] };
       else delete box.data.internet;
       return json(res, 200, box.data);
+    }
+    if (req.method === "POST" && rest === "/terminals") {
+      if (box.data.state !== "running") return json(res, 409, { error: "the sandbox is still starting", code: "not_ready" });
+      const raw = (await body(req)).toString();
+      fake.terminals.push(raw ? (JSON.parse(raw) as Record<string, unknown>) : {});
+      return json(res, 200, { url: `ws://fake/sandbox/v1/terminal?ticket=t${fake.terminals.length}`, expires_at: new Date(Date.now() + 60_000).toISOString() });
     }
     if (req.method === "POST" && rest === "/exec") {
       const b = JSON.parse((await body(req)).toString()) as Record<string, unknown>;

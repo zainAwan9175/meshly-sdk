@@ -51,6 +51,7 @@ with api.create("python", timeout_seconds=600) as sb:  # ended when the block en
 - `sb.run_code(code, language)` saves the code as a script and runs it with `python3`, `node` or `bash`. Nothing needs quoting.
 - `sb.files.write(path, data, mode=0o755)`, `read`, `read_text` and `list`. A relative path is under `/work`; a file can be up to 100 MiB.
 - `sb.set_timeout(seconds)`, `sb.set_internet(names)`, `sb.refresh()`, `sb.kill()`.
+- `sb.terminal(cols=None, rows=None)` answers a `SandboxTerminal`: `url`, a `wss://` address of a root shell in the sandbox, and `expires_at`, a minute later ([decision 0053](https://github.com/devweekends/meshly-control-plane/blob/main/docs/decisions/0053-sandbox-terminal.md)). The address works once and needs no key, so a browser can open it (xterm.js, as the dashboard does): hand it only to someone who may use the sandbox. Every message is binary, one type byte and then the payload: 0 data typed or printed, 1 a resize as JSON `{"cols": N, "rows": N}`, 3 the shell's end as JSON `{"code": N}` (with a `reason` when the sandbox ended it). Closing it ends the shell, not the sandbox.
 - `api.get(id)`, `api.list(include_ended=False)`, `api.templates()`.
 - `Sandbox.create(...)` and `Sandbox.connect(id)` do the same with the key in `MESHLY_SANDBOX_KEY`, for short scripts.
 

@@ -35,4 +35,5 @@ export type {
   SandboxState,
   SandboxTemplate,
   SandboxTemplateName,
+  SandboxTerminal,
 } from "./sandbox.ts";

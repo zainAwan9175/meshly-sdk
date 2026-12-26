@@ -134,6 +134,14 @@ export interface ExecResult {
   error?: string;
 }
 
+/** An address for a terminal into a sandbox (Sandbox.terminal). */
+export interface SandboxTerminal {
+  /** The wss:// address of its WebSocket, with a ticket that works once. */
+  url: string;
+  /** When the ticket stops working: a minute after it was made. */
+  expiresAt: string;
+}
+
 export interface FileEntry {
   name: string;
   path: string;
@@ -515,6 +523,26 @@ export class Sandbox {
     });
     this.data = (await res.json()) as SandboxData;
     return this.data;
+  }
+
+  /**
+   * A single-use address for a terminal into it while it runs: a root login
+   * shell, so a person can watch what your code does there, or help. Open it
+   * as a WebSocket within a minute. It needs no key, so a browser can open it:
+   * hand it only to someone who may type in the sandbox. Every message is
+   * binary, one type byte and then the payload: 0 data (typed, or printed), 1
+   * a resize as JSON {cols, rows}, 3 the shell's end as JSON {code, reason?}.
+   * Ending the terminal ends the shell, not the sandbox (decision 0053).
+   */
+  async terminal(options: { cols?: number; rows?: number } = {}): Promise<SandboxTerminal> {
+    const res = await this.#api.call({
+      method: "POST",
+      path: `/sandboxes/${enc(this.id)}/terminals`,
+      json: { cols: options.cols, rows: options.rows },
+      retry: "always",
+    });
+    const r = (await res.json()) as { url: string; expires_at: string };
+    return { url: r.url, expiresAt: r.expires_at };
   }
 
   /** Ends it at once; its files are gone. Ending an ended sandbox is fine. */

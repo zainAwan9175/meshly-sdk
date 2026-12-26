@@ -62,6 +62,8 @@ class Fake:
         self.boxes: Dict[str, Dict[str, Any]] = {}
         self.creates: List[Dict[str, Any]] = []
         self.execs: List[Dict[str, Any]] = []
+        # The bodies terminal addresses were asked for with.
+        self.terminals: List[Dict[str, Any]] = []
         # Answers the next calls to a path with this status: {"path": regex,
         # "status", "times", and optionally "body" and "headers"}.
         self.fail_next: List[Dict[str, Any]] = []
@@ -131,7 +133,12 @@ class Fake:
             return _empty(h, 204)
         if data["state"] not in ("starting", "running"):
             return _json(h, 410, {"error": "the sandbox has ended", "code": "gone"})
-        body = json.loads(raw) if raw and rest in ("/timeout", "/internet", "/exec") else {}
+        body = json.loads(raw) if raw and rest in ("/timeout", "/internet", "/exec", "/terminals") else {}
+        if h.command == "POST" and rest == "/terminals":
+            if data["state"] != "running":
+                return _json(h, 409, {"error": "the sandbox is still starting", "code": "not_ready"})
+            self.terminals.append(body)
+            return _json(h, 200, {"url": f"ws://fake/sandbox/v1/terminal?ticket=t{len(self.terminals)}", "expires_at": _now()})
         if h.command == "POST" and rest == "/timeout":
             data["timeout_seconds"] = body["timeout_seconds"]
             return _json(h, 200, data)

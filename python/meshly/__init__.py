@@ -19,6 +19,7 @@ from ._sandboxes import (
     SandboxError,
     Sandboxes,
     SandboxFiles,
+    SandboxTerminal,
     Template,
 )
 
@@ -35,6 +36,7 @@ __all__ = [
     "SandboxError",
     "SandboxFiles",
     "Sandboxes",
+    "SandboxTerminal",
     "Template",
     "__version__",
 ]

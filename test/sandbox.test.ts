@@ -135,6 +135,20 @@ describe("Sandboxes", () => {
     await assert.rejects((await api.get(sb.id)).waitUntilRunning(), isError(0, "gone"));
   });
 
+  it("gives a terminal's address while it runs, at the size asked for", async () => {
+    const starting = await api.create({}, { wait: false });
+    await assert.rejects(starting.terminal(), isError(409, "not_ready"));
+    await starting.waitUntilRunning();
+    const t = await starting.terminal({ cols: 120, rows: 40 });
+    assert.match(t.url, /^ws:\/\/fake\/sandbox\/v1\/terminal\?ticket=t\d+$/);
+    assert.ok(Date.parse(t.expiresAt) > Date.now());
+    assert.deepEqual(fake.terminals.at(-1), { cols: 120, rows: 40 });
+    await starting.terminal();
+    assert.deepEqual(fake.terminals.at(-1), {}, "no size: the server's own");
+    await starting.kill();
+    await assert.rejects(starting.terminal(), isError(410, "gone"));
+  });
+
   it("lists sandboxes and templates", async () => {
     assert.ok((await api.list()).length > 0);
     const templates = await api.templates();
